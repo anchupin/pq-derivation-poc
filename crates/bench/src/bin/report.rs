@@ -1,5 +1,10 @@
-//! Turns criterion's output (`target/criterion`) into the Markdown tables of the README and
-//! copies the raw estimates and samples to `bench-results/`.
+//! Turns criterion's output into the Markdown tables of a device's results folder.
+//!
+//! - `report <criterion dir> <results dir>` copies the raw estimates and samples of a run
+//!   (`target/criterion` after `cargo bench`, or what `scripts/android-bench.sh` pulled from a
+//!   phone) to `<results dir>/criterion` and writes `results.md` and `summary.json` there.
+//! - `report <results dir>` regenerates `results.md` and `summary.json` from the
+//!   `<results dir>/criterion` already in the repo, e.g. `bench-results/apple-m5`.
 //!
 //! For each benchmark: the median of the per-iteration times with criterion's bootstrap 95%
 //! confidence interval, and the 5th and 95th percentiles of the per-sample means.
@@ -23,23 +28,40 @@ struct Estimate {
 }
 
 fn main() {
-    let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
-    let criterion = workspace.join("target/criterion");
-    let out = workspace.join("bench-results");
+    let args: Vec<PathBuf> = std::env::args().skip(1).map(PathBuf::from).collect();
+    let (source, out) = match args.as_slice() {
+        [out] => (None, out.clone()),
+        [criterion, out] => (Some(criterion.clone()), out.clone()),
+        _ => {
+            eprintln!("usage: report [<criterion dir>] <results dir>");
+            std::process::exit(2);
+        }
+    };
 
-    let estimates = collect(&criterion);
+    // A run is copied into the results folder first; the tables are always made from the copy.
+    let raw = out.join("criterion");
+    if let Some(source) = source {
+        if collect(&source).is_empty() {
+            eprintln!("no criterion results in {}: run the benchmark first", source.display());
+            std::process::exit(1);
+        }
+        // copy_raw empties `raw` first, so it must not be the source itself.
+        if source.canonicalize().ok() != raw.canonicalize().ok() {
+            copy_raw(&source, &raw);
+        }
+    }
+
+    let estimates = collect(&raw);
     if estimates.is_empty() {
-        eprintln!("no criterion results in {}: run `cargo bench -p bench` first", criterion.display());
+        eprintln!("no criterion results in {}", raw.display());
         std::process::exit(1);
     }
 
     let markdown = tables(&estimates);
     print!("{markdown}");
 
-    fs::create_dir_all(&out).unwrap();
     fs::write(out.join("results.md"), &markdown).unwrap();
     fs::write(out.join("summary.json"), serde_json::to_string_pretty(&summary(&estimates)).unwrap() + "\n").unwrap();
-    copy_raw(&criterion, &out.join("criterion"));
     eprintln!("wrote {}", out.display());
 }
 
@@ -107,12 +129,16 @@ fn tables(estimates: &BTreeMap<String, Estimate>) -> String {
         .unwrap();
     }
 
-    // End-to-end restores.
-    writeln!(md, "\n### Restore with the registry's 4 types\n").unwrap();
-    layout_table(&mut md, estimates, "restore", "Account indices", ACCOUNT_COUNTS.into_iter());
+    // End-to-end restores, when they were run.
+    if estimates.keys().any(|id| id.starts_with("restore/")) {
+        writeln!(md, "\n### Restore with the registry's 4 types\n").unwrap();
+        layout_table(&mut md, estimates, "restore", "Account indices", ACCOUNT_COUNTS.into_iter());
+    }
 
-    writeln!(md, "\n### Scaling with the number of leanSPHINCS account types (1 account index)\n").unwrap();
-    layout_table(&mut md, estimates, "scaling", "leanSPHINCS types", LEAN_TYPE_COUNTS);
+    if estimates.keys().any(|id| id.starts_with("scaling/")) {
+        writeln!(md, "\n### Scaling with the number of leanSPHINCS account types (1 account index)\n").unwrap();
+        layout_table(&mut md, estimates, "scaling", "leanSPHINCS types", LEAN_TYPE_COUNTS);
+    }
 
     md
 }
