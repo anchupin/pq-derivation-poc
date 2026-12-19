@@ -3,7 +3,6 @@ name = "lean-sphincs"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
-license.workspace = true
 description = "Key generation of leanSPHINCS (ethereum/lean-sphincs), ported from evm/sphincs.py, no_std"
 
 [dependencies]

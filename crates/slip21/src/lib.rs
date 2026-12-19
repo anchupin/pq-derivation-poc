@@ -4,7 +4,7 @@
 //! is `HMAC-SHA512(key = N[0..32], msg = 0x00 || label)`, and `Key(N) = N[32..64]`. SLIP-0028
 //! uses the BIP-39 seed directly as `S`.
 //!
-//! `no_std` and allocation-free, so the same code runs in a phone app and on a Ledger device.
+//! `no_std` and allocation-free, so the same code can run in a phone app or on a hardware wallet.
 
 #![no_std]
 
@@ -30,7 +30,7 @@ impl Node {
         Node(mac.finalize().into_bytes().into())
     }
 
-    /// A node received from elsewhere, for example the level-1 node a Ledger device returns.
+    /// A node received from elsewhere, for example a level-1 node a hardware wallet returns.
     pub fn from_bytes(bytes: [u8; 64]) -> Node {
         Node(bytes)
     }
@@ -111,7 +111,7 @@ impl<'a> Slip28Path<'a> {
     }
 
     /// `Key(N)` at this path, starting from the node `m / "SLIP-0028"`. This is what a device
-    /// that only exposes level-1 SLIP-0021 nodes to an app (Ledger) gives the app.
+    /// that only exposes level-1 SLIP-0021 nodes to an app gives the app.
     pub fn key_from_root(&self, root: &Node) -> [u8; 32] {
         let coin = IntLabel::new(self.coin);
         let account = IntLabel::new(self.account);

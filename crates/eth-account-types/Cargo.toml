@@ -3,7 +3,6 @@ name = "eth-account-types"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
-license.workspace = true
 description = "The four account types of Johann Barbie's ethereum-account-types registry and wallet restore under two SLIP-0028 layouts"
 
 [dependencies]

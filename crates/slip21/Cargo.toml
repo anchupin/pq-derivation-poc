@@ -3,7 +3,6 @@ name = "slip21"
 version = "0.1.0"
 edition.workspace = true
 publish.workspace = true
-license.workspace = true
 description = "SLIP-0021 symmetric key derivation and the SLIP-0028 path layout, no_std"
 
 [dependencies]

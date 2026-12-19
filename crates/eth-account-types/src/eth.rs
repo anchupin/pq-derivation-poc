@@ -1,7 +1,6 @@
 //! Ethereum primitives: Keccak-256, CREATE2, EIP-55, the BIP-39 seed and the BIP-44 owner.
 
 use bip32::{DerivationPath, XPrv};
-use k256::elliptic_curve::sec1::ToEncodedPoint;
 use tiny_keccak::{Hasher, Keccak};
 
 pub fn keccak256(parts: &[&[u8]]) -> [u8; 32] {
