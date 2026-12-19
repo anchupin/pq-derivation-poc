@@ -11,7 +11,7 @@ as the C compiler, the same release profile as the desktop (`opt-level = 3`, `lt
 `codegen-units = 1`, no `target-cpu`), criterion 0.8 without default features. The criterion
 benchmark runs as a native executable over `adb shell` from `/data/local/tmp/pqbench`, without
 root and without an APK, and that directory is deleted afterwards
-([`../../scripts/android-bench.sh`](../../scripts/android-bench.sh)). Each chunk is one invocation:
+([`scripts/android-bench.sh`](../../scripts/android-bench.sh)). Each chunk is one invocation:
 
 ```sh
 cd /data/local/tmp/pqbench && CRITERION_HOME=/data/local/tmp/pqbench/criterion \
@@ -20,7 +20,7 @@ cd /data/local/tmp/pqbench && CRITERION_HOME=/data/local/tmp/pqbench/criterion \
 
 Same criterion settings as on the desktop: 3 s warm-up, 100 samples per step (100 × 4 = 400
 leanSPHINCS keys), 50 for SLH-DSA, 30 per restore scenario, 20 per scaling point. Not run on the
-phone: leanSPHINCS AUTOMATED, and scaling beyond 3 leanSPHINCS types (the desktop table goes to 10).
+phone: leanSPHINCS AUTOMATED, and scaling beyond 5 leanSPHINCS types (the desktop table goes to 10).
 
 **Thermal throttling.** On charge, the phone caps the X3 after about 1.5 to 3 minutes of
 continuous load on that one core (the cooling device `thermal-cpufreq-2` engages and the core
@@ -29,17 +29,23 @@ then every restore and scaling point on its own. For every chunk, `thermal.log` 
 frequency every 10 s, the seconds it spent at each frequency (cpufreq `time_in_state`), and the
 thermal HAL's temperatures before and after (`dumpsys thermalservice`; the sysfs thermal zones
 need root). The BIG (X3) sensor read 35–39 °C idle on charge and 44–50 °C after a chunk; the skin
-33–37 °C. Cooldown between chunks: at least 60 s and until the BIG and skin sensors were back
-within 1–2 °C of the start for the steps, the restores and scaling A; scaling B used a fixed 20 s cooldown instead.
+33–37 °C. Cooldown between chunks: at least 60 s and until the BIG and skin sensors were back within 1–2 °C of the start, for the step groups, the restores and scaling A; a fixed 20 s pause for scaling B (the script's default now); the two reruns of B/5 and A/1 started after the phone was back at idle temperatures.
 
-What throttled, and what was done about it:
+What throttled or was disturbed, and what was done about it:
 - In a first pass that ran whole groups, the restore group throttled after about 3 minutes, during
   its last point: `restore/B_per_type/5` took 2.16 s at the capped frequency. It was rerun alone
   after cooling: 1.87 s, the number in the table.
 - A first scaling chunk of five points throttled after about 90 s and was thrown away; scaling was
   then run one point per chunk.
-- Every number below comes from a chunk that spent at most 0.7 s below 2.914 GHz (the earlier,
-  throttled runs are still in `console.log`).
+- With the 20 s pause, `scaling/B_per_type/5` throttled (32 s of its 50 s below 2.914 GHz). It was
+  rerun once the phone was back at idle temperatures.
+- `scaling/A_default/1` was disturbed: something else already kept cpu8 at 2.9 GHz, with the BIG
+  sensor at 60 °C, when it started, and it took 203 ms against 185 ms for the same work in the
+  restore table. It was rerun: 187 ms.
+- Every number below was measured at 2.914 GHz: its chunk spent at most 0.7 s below it, except
+  the first-pass restore chunk, whose cap came after its first 180 s, which covered the other
+  five restore points (the frequency samples every 10 s show it). The replaced runs are still in
+  `console.log` and `thermal.log`.
 
 Files: [`x3/console.log`](x3/console.log), [`x3/thermal.log`](x3/thermal.log), [`x3/criterion/`](x3/criterion/) (raw estimates and samples), [`x3/results.md`](x3/results.md) and [`x3/summary.json`](x3/summary.json) (`cargo run --release -p bench --bin report -- bench-results/android-pixel8a/x3`).
 
@@ -73,8 +79,8 @@ Phone against the M5 (one performance core): leanSPHINCS keygen 184.85 ms agains
 
 | leanSPHINCS types | A: "default", median (95% CI) | B: label per type, median (95% CI) | B / A |
 | ---: | ---: | ---: | ---: |
-| 1¹ | 202.86 ms (199.80 ms – 206.06 ms) | 186.61 ms (186.09 ms – 190.13 ms) | 0.92× |
+| 1 | 187.25 ms (186.90 ms – 187.35 ms) | 186.61 ms (186.09 ms – 190.13 ms) | 1.00× |
 | 2 | 186.77 ms (186.43 ms – 187.18 ms) | 377.01 ms (374.21 ms – 377.67 ms) | 2.02× |
 | 3 | 186.52 ms (186.15 ms – 186.88 ms) | 562.29 ms (559.31 ms – 564.98 ms) | 3.01× |
-
-¹ Disturbed: another process kept cpu8 busy when this point started (the core was already at 2.9 GHz and the BIG sensor at 60 °C before the chunk), so A took 203 ms here against 185 ms for the same work in the restore table. A rerun is pending.
+| 4 | 186.98 ms (186.72 ms – 187.17 ms) | 756.05 ms (750.12 ms – 758.24 ms) | 4.04× |
+| 5 | 186.83 ms (186.50 ms – 187.05 ms) | 934.51 ms (930.85 ms – 936.80 ms) | 5.00× |

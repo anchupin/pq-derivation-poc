@@ -84,9 +84,10 @@ console log, `results.md` (the tables) and a README with the machine and how it 
 The benchmark runs as a native executable over `adb shell`, without root and without an APK.
 [`scripts/android-bench.sh`](scripts/android-bench.sh) builds it for `aarch64-linux-android` with
 the NDK's clang as linker and as the C compiler of the Falcon sources (no `.cargo/config.toml`
-needed), pushes it to `/data/local/tmp/pqbench`, runs it pinned to one core with `taskset`, waits
-for the phone to cool down between chunks, reruns a chunk if the core was throttled, pulls
-criterion's output back and deletes `/data/local/tmp/pqbench`. It needs
+needed), pushes it to `/data/local/tmp/pqbench`, runs it pinned to one core with `taskset` in chunks
+with a 20 s pause between them (`COOL_MIN`, `COOL_MAX` to wait for temperatures instead), logs the
+core's frequency residency and the temperatures per chunk (`RETRIES` reruns a throttled chunk),
+pulls criterion's output back and deletes `/data/local/tmp/pqbench`. It needs
 `rustup target add aarch64-linux-android` and an NDK.
 
 ```sh
@@ -125,7 +126,7 @@ cd /data/local/tmp/pqbench && CRITERION_HOME=/data/local/tmp/pqbench/criterion \
 
 Same criterion settings as on the desktop: 3 s warm-up, 100 samples per step (100 × 4 = 400
 leanSPHINCS keys), 50 for SLH-DSA, 30 per restore scenario, 20 per scaling point. Not run on the
-phone: leanSPHINCS AUTOMATED, and scaling beyond 3 leanSPHINCS types (the desktop table goes to 10).
+phone: leanSPHINCS AUTOMATED, and scaling beyond 5 leanSPHINCS types (the desktop table goes to 10).
 
 **Thermal throttling.** On charge, the phone caps the X3 after about 1.5 to 3 minutes of
 continuous load on that one core (the cooling device `thermal-cpufreq-2` engages and the core
@@ -134,17 +135,23 @@ then every restore and scaling point on its own. For every chunk, `thermal.log` 
 frequency every 10 s, the seconds it spent at each frequency (cpufreq `time_in_state`), and the
 thermal HAL's temperatures before and after (`dumpsys thermalservice`; the sysfs thermal zones
 need root). The BIG (X3) sensor read 35–39 °C idle on charge and 44–50 °C after a chunk; the skin
-33–37 °C. Cooldown between chunks: at least 60 s and until the BIG and skin sensors were back
-within 1–2 °C of the start for the steps, the restores and scaling A; scaling B used a fixed 20 s cooldown instead.
+33–37 °C. Cooldown between chunks: at least 60 s and until the BIG and skin sensors were back within 1–2 °C of the start, for the step groups, the restores and scaling A; a fixed 20 s pause for scaling B (the script's default now); the two reruns of B/5 and A/1 started after the phone was back at idle temperatures.
 
-What throttled, and what was done about it:
+What throttled or was disturbed, and what was done about it:
 - In a first pass that ran whole groups, the restore group throttled after about 3 minutes, during
   its last point: `restore/B_per_type/5` took 2.16 s at the capped frequency. It was rerun alone
   after cooling: 1.87 s, the number in the table.
 - A first scaling chunk of five points throttled after about 90 s and was thrown away; scaling was
   then run one point per chunk.
-- Every number below comes from a chunk that spent at most 0.7 s below 2.914 GHz (the earlier,
-  throttled runs are still in `console.log`).
+- With the 20 s pause, `scaling/B_per_type/5` throttled (32 s of its 50 s below 2.914 GHz). It was
+  rerun once the phone was back at idle temperatures.
+- `scaling/A_default/1` was disturbed: something else already kept cpu8 at 2.9 GHz, with the BIG
+  sensor at 60 °C, when it started, and it took 203 ms against 185 ms for the same work in the
+  restore table. It was rerun: 187 ms.
+- Every number below was measured at 2.914 GHz: its chunk spent at most 0.7 s below it, except
+  the first-pass restore chunk, whose cap came after its first 180 s, which covered the other
+  five restore points (the frequency samples every 10 s show it). The replaced runs are still in
+  `console.log` and `thermal.log`.
 
 The tables show criterion's median of the per-iteration time with its bootstrap 95% confidence interval; p5 – p95 are percentiles of the per-sample means. Each iteration gets fresh inputs (another account index, seed or nonce). A restore starts from the phrase: BIP-39 seed, `m/"SLIP-0028"`, then for each account index every key and one address per type at deployment nonce 0. Raw data and logs: [`bench-results/android-pixel8a/`](bench-results/android-pixel8a/).
 
@@ -178,11 +185,11 @@ Phone against the M5 (one performance core): leanSPHINCS keygen 184.85 ms agains
 
 | leanSPHINCS types | A: "default", median (95% CI) | B: label per type, median (95% CI) | B / A |
 | ---: | ---: | ---: | ---: |
-| 1¹ | 202.86 ms (199.80 ms – 206.06 ms) | 186.61 ms (186.09 ms – 190.13 ms) | 0.92× |
+| 1 | 187.25 ms (186.90 ms – 187.35 ms) | 186.61 ms (186.09 ms – 190.13 ms) | 1.00× |
 | 2 | 186.77 ms (186.43 ms – 187.18 ms) | 377.01 ms (374.21 ms – 377.67 ms) | 2.02× |
 | 3 | 186.52 ms (186.15 ms – 186.88 ms) | 562.29 ms (559.31 ms – 564.98 ms) | 3.01× |
-
-¹ Disturbed: another process kept cpu8 busy when this point started (the core was already at 2.9 GHz and the BIG sensor at 60 °C before the chunk), so A took 203 ms here against 185 ms for the same work in the restore table. A rerun is pending.
+| 4 | 186.98 ms (186.72 ms – 187.17 ms) | 756.05 ms (750.12 ms – 758.24 ms) | 4.04× |
+| 5 | 186.83 ms (186.50 ms – 187.05 ms) | 934.51 ms (930.85 ms – 936.80 ms) | 5.00× |
 
 ### Other devices
 
@@ -195,10 +202,11 @@ Each folder has the machine, how it was run, the full tables and the raw data.
 Generating leanSPHINCS keys is the whole cost of a restore: about 185 ms per key on the Pixel 8a's
 Cortex-X3 core (89 ms on an Apple M5), against 0.26 ms for ML-DSA-65, 0.30 ms for the BIP-32 owner
 and at most 10 µs for a CREATE2 formula. With "default" (A), a restore costs one leanSPHINCS key per
-account index however many account types use it. With a label per type (B), it costs one key per
-type: on the phone, 2.0× A for the registry's four types (373 ms against 185 ms for one account
-index, 1.88 s against 0.94 s for five), and 3.0× A with three leanSPHINCS types (562 ms against 187 ms; the M5 run goes to ten types: 10.1×). A was never slower than B: they are
-equal when only one type uses the scheme.
+account index however many account types use it, so on the phone it stayed at 187 ms for 1 to 5
+leanSPHINCS types. With a label per type (B), it costs one key per type: 2.0× A for the registry's
+four types (373 ms against 185 ms for one account index, 1.88 s against 0.94 s for five) and 5.0×
+A with five leanSPHINCS types (935 ms against 187 ms; on the M5, 10.1× with ten). A was never
+slower than B: they are equal when only one type uses the scheme.
 
 ## Caveats
 

@@ -100,3 +100,22 @@
 1797675931 after:^scaling/B_per_type/4$ cur=500000 max=2914000 BIG=49.0 LITTLE=52.0 MID=53.0 battery=34.1 soc_therm=37.3 VIRTUAL-SKIN=37.0 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0 
 1797675952 cooling cur=500000 max=2914000 BIG=43.0 LITTLE=42.0 MID=43.0 battery=34.5 soc_therm=36.6 VIRTUAL-SKIN=36.3 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0  (gave up cooling after 20s)
 1797675952 before:^scaling/B_per_type/5$ cur=500000 max=2914000 BIG=43.0 LITTLE=42.0 MID=43.0 battery=34.5 soc_therm=36.6 VIRTUAL-SKIN=36.3 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0 
+1797676003 during:^scaling/B_per_type/5$ 2914000 2850000 2556000 2556000 500000
+1797676003 residency:^scaling/B_per_type/5$ 500000=3.4s 2556000=17.7s 2687000=7.0s 2850000=7.1s 2914000=15.4s (below max: 31.8s)
+1797676003 after:^scaling/B_per_type/5$ cur=500000 max=2687000 BIG=47.0 LITTLE=47.0 MID=47.0 battery=34.4 soc_therm=37.3 VIRTUAL-SKIN=37.0 thermal-cpufreq-1=0 thermal-cpufreq-2=2 thermal-cpufreq-0=0 
+1797676003 throttled:^scaling/B_per_type/5$ attempt 0
+
+# Pixel 8a, Android 17 (CP3A.261005.005)
+# cpu8 (cluster 8, max 2914000 kHz, sensor BIG), taskset 100; frequencies in kHz, temperatures in °C
+# during: the pinned core's scaling_cur_freq every 10 s while the chunk runs
+# residency: seconds the core's cluster spent at each frequency while the chunk ran
+1797676366 start cur=500000 max=2914000 BIG=38.0 LITTLE=38.0 MID=39.0 battery=34.1 soc_therm=34.2 VIRTUAL-SKIN=33.9 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0 
+1797676367 before:^scaling/B_per_type/5$ cur=500000 max=2914000 BIG=38.0 LITTLE=38.0 MID=39.0 battery=34.1 soc_therm=34.2 VIRTUAL-SKIN=33.9 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0 
+1797676417 during:^scaling/B_per_type/5$ 2914000 2914000 2914000 2914000 500000
+1797676417 residency:^scaling/B_per_type/5$ 500000=6.6s 2914000=43.9s (below max: 0.0s)
+1797676418 after:^scaling/B_per_type/5$ cur=880000 max=2914000 BIG=46.0 LITTLE=45.0 MID=46.0 battery=33.4 soc_therm=36.4 VIRTUAL-SKIN=36.2 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0 
+1797676492 cooling cur=500000 max=2914000 BIG=39.0 LITTLE=39.0 MID=40.0 battery=34.0 soc_therm=34.8 VIRTUAL-SKIN=34.6 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0  (cooled for 70s)
+1797676492 before:^scaling/A_default/1$ cur=500000 max=2914000 BIG=39.0 LITTLE=39.0 MID=40.0 battery=34.0 soc_therm=34.8 VIRTUAL-SKIN=34.6 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0 
+1797676522 during:^scaling/A_default/1$ 2914000 2914000 500000
+1797676523 residency:^scaling/A_default/1$ 500000=1.9s 2914000=28.2s (below max: 0.0s)
+1797676523 after:^scaling/A_default/1$ cur=500000 max=2914000 BIG=49.0 LITTLE=48.0 MID=49.0 battery=33.5 soc_therm=35.8 VIRTUAL-SKIN=35.6 thermal-cpufreq-1=0 thermal-cpufreq-2=0 thermal-cpufreq-0=0 

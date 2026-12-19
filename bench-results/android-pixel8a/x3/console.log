@@ -251,3 +251,25 @@ Benchmarking scaling/B_per_type/4: Collecting 20 samples in estimated 29.491 s (
 Benchmarking scaling/B_per_type/4: Analyzing
 scaling/B_per_type/4    time:   [751.86 ms 754.28 ms 756.62 ms]
 
+Benchmarking scaling/B_per_type/5
+Benchmarking scaling/B_per_type/5: Warming up for 3.0000 s
+Benchmarking scaling/B_per_type/5: Collecting 20 samples in estimated 38.157 s (40 iterations)
+Benchmarking scaling/B_per_type/5: Analyzing
+scaling/B_per_type/5    time:   [994.70 ms 1.0062 s 1.0181 s]
+
+    Finished `bench` profile [optimized] target(s) in 0.18s
+  Executable benches/restore.rs (target/aarch64-linux-android/release/deps/restore-218bb47849f53900)
+Benchmarking scaling/B_per_type/5
+Benchmarking scaling/B_per_type/5: Warming up for 3.0000 s
+Benchmarking scaling/B_per_type/5: Collecting 20 samples in estimated 36.643 s (40 iterations)
+Benchmarking scaling/B_per_type/5: Analyzing
+scaling/B_per_type/5    time:   [931.54 ms 933.67 ms 935.71 ms]
+
+Benchmarking scaling/A_default/1
+Benchmarking scaling/A_default/1: Warming up for 3.0000 s
+Benchmarking scaling/A_default/1: Collecting 20 samples in estimated 22.046 s (120 iterations)
+Benchmarking scaling/A_default/1: Analyzing
+scaling/A_default/1     time:   [186.79 ms 187.06 ms 187.27 ms]
+Found 1 outliers among 20 measurements (5.00%)
+  1 (5.00%) low severe
+

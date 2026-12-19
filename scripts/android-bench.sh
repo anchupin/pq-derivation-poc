@@ -12,9 +12,11 @@
 # <cpu> is the core to pin to (taskset mask 1 << cpu). Each filter is a criterion regex run as
 # one chunk; without filters, the two step groups are a chunk each and every restore and
 # scaling benchmark is a chunk of its own. A phone on charge throttles its fastest core after
-# one or two minutes of load, so between chunks the script waits until the core's cluster and
-# the skin are back near their starting temperatures, and it reruns any chunk during which the
-# core spent more than a second below its top frequency (from cpufreq's time_in_state).
+# one or two minutes of load, so the script pauses COOL_MIN seconds between chunks, and longer
+# (up to COOL_MAX) until the core's cluster and the skin are back near their starting
+# temperatures. It logs, per chunk, how long the core spent below its top frequency (from
+# cpufreq's time_in_state), and reruns a chunk that spent more than a second there if RETRIES
+# allows.
 #
 # criterion's output is merged into target/criterion-android/cpu<cpu>, so rerunning one chunk
 # replaces only its results. The console output and a thermal/frequency log are appended to
@@ -22,9 +24,9 @@
 #
 #   cargo run --release -p bench --bin report -- target/criterion-android/cpu<cpu> <out dir>
 #
-# Environment: ADB (default `adb`), ANDROID_API (default 30), COOL_MIN (seconds, default 60),
-# COOL_MAX (default 900), COOL_DELTA (°C above the starting temperature, default 1),
-# RETRIES (reruns of a throttled chunk, default 2).
+# Environment: ADB (default `adb`), ANDROID_API (default 30), COOL_MIN (seconds, default 20),
+# COOL_MAX (seconds, default 20: a fixed pause), COOL_DELTA (°C above the starting temperature,
+# default 1), RETRIES (reruns of a throttled chunk, default 0).
 
 set -euo pipefail
 
@@ -42,10 +44,10 @@ fi
 
 adb=${ADB:-adb}
 api=${ANDROID_API:-30}
-cool_min=${COOL_MIN:-60}
-cool_max=${COOL_MAX:-900}
+cool_min=${COOL_MIN:-20}
+cool_max=${COOL_MAX:-20}
 cool_delta=${COOL_DELTA:-1}
-retries=${RETRIES:-2}
+retries=${RETRIES:-0}
 device_dir=/data/local/tmp/pqbench
 mask=$(printf '%x' $((1 << cpu)))
 cpufreq=/sys/devices/system/cpu/cpu$cpu/cpufreq
@@ -127,7 +129,7 @@ cool_down() {
         fi
 
         if [ $waited -ge "$cool_max" ]; then
-            echo "$now (gave up cooling after ${waited}s)" >> "$thermal"
+            echo "$now (paused ${waited}s, not back to the start temperatures)" >> "$thermal"
             return
         fi
     done
