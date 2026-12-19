@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/slip21", "crates/lean-sphincs", "crates/pq-crypto", "crates/eth-account-types", "crates/bench"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[profile.release]
+debug = 1
+
+# Tests run the leanSPHINCS keygen (about half a million Keccak permutations): optimise it
+# even in the test profile so `cargo test` stays quick.
+[profile.test]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3

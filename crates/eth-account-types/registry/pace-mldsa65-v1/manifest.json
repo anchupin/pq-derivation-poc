@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "kind": "account",
+  "network": "local",
+  "label": "pace-mldsa65-v1",
+  "inputs": {
+    "publicKey": {
+      "bytes": 1952,
+      "description": "Original raw ML-DSA-65 public key at key index 0",
+      "nonzero": true,
+      "derivation": {
+        "scheme": "ML-DSA-65",
+        "keyIndex": 0,
+        "inputLabels": [
+          "seed"
+        ]
+      }
+    }
+  },
+  "constants": {
+    "factory": "0xB9816fC57977D5A786E654c7CF76767be63b966e",
+    "implementation": "0x51a240271AB8AB9f9a21C82d9a85396b704E164d",
+    "authenticator": "0xDe09E74d4888Bc4e65F589e8c13Bce9F71DdF4c7",
+    "scope": "0x0000"
+  },
+  "creationCodeKeccak256": "0x395131327189609ae5cf609d23fb31c01fa8eba927a7ca7022e604f87b62da39",
+  "steps": [
+    {"id": "actorId", "op": "keccak256", "args": ["publicKey"]},
+    {"id": "initializer", "op": "abi", "args": [[["actorId", ["authenticator", "scope"]]]], "types": ["(bytes32,(address,uint16))[]"], "function": "initialize"},
+    {"id": "args", "op": "abi", "args": ["implementation", "initializer"], "types": ["address", "bytes"]},
+    {"id": "initCode", "op": "concat", "args": ["creationCode", "args"]},
+    {"id": "initHash", "op": "keccak256", "args": ["initCode"]},
+    {"id": "address", "op": "create2", "args": ["factory", "actorId", "initHash"]}
+  ]
+}

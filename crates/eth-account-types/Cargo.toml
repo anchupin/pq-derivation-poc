@@ -1,0 +1,20 @@
+[package]
+name = "eth-account-types"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "The four account types of Johann Barbie's ethereum-account-types registry and wallet restore under two SLIP-0028 layouts"
+
+[dependencies]
+slip21 = { path = "../slip21" }
+pq-crypto = { path = "../pq-crypto" }
+bip32 = "0.5"
+k256 = { version = "0.13", features = ["ecdsa"] }
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha2 = "0.10"
+tiny-keccak = { version = "2", features = ["keccak"] }
+hex = "0.4"
+
+[dev-dependencies]
+serde_json = "1"

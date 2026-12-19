@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "kind": "account",
+  "network": "local",
+  "inputs": {
+    "key": {
+      "bytes": 36,
+      "description": "Initial leanSPHINCS public seed and root in that order",
+      "nonzero": true,
+      "derivation": {
+        "scheme": "erc-8499/lean-sphincs-v1",
+        "keyIndex": 0,
+        "inputLabels": [
+          "seed"
+        ]
+      }
+    },
+    "nonce": {
+      "bytes": 32,
+      "description": "Deployment nonce, unsigned big-endian",
+      "nonzero": false
+    }
+  },
+  "constants": {
+    "factory": "0x63a7df216925153a05D7dEE46b20fcA58D02cBc3",
+    "pqVerifier": "0x7866f1D939bCb0FD32e61762aE7f99090E32B5E0",
+    "proxyHash": "0xcfe07877754a8fc77055037503ba2819cf1aabf4d413e16d90a7821edb5b0cd0"
+  },
+  "steps": [
+    {
+      "id": "encoded",
+      "op": "abi",
+      "args": [
+        [
+          [
+            "pqVerifier",
+            "key"
+          ]
+        ],
+        "nonce"
+      ],
+      "types": [
+        "(address,bytes)[]",
+        "uint256"
+      ]
+    },
+    {
+      "id": "salt",
+      "op": "keccak256",
+      "args": [
+        "encoded"
+      ]
+    },
+    {
+      "id": "account",
+      "op": "create2",
+      "args": [
+        "factory",
+        "salt",
+        "proxyHash"
+      ]
+    }
+  ],
+  "label": "lean-v1-pq"
+}

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "kind": "account",
+  "network": "local",
+  "label": "mldsa65-v1",
+  "inputs": {
+    "publicKey": {
+      "bytes": 1952,
+      "description": "Original raw ML-DSA-65 public key at key index 0",
+      "nonzero": true,
+      "derivation": {
+        "scheme": "ML-DSA-65",
+        "keyIndex": 0,
+        "inputLabels": [
+          "seed"
+        ]
+      }
+    }
+  },
+  "constants": {
+    "factory": "0xF2E246BB76DF876Cef8b38ae84130F4F55De395b"
+  },
+  "creationCodeKeccak256": "0xb6b789d0d3e79372d3e4081e452051c53c2d3aee3dff24cd4157818c4e4f5350",
+  "steps": [
+    {"id": "actorId", "op": "keccak256", "args": ["publicKey"]},
+    {"id": "args", "op": "abi", "args": ["actorId"], "types": ["bytes32"]},
+    {"id": "initCode", "op": "concat", "args": ["creationCode", "args"]},
+    {"id": "initHash", "op": "keccak256", "args": ["initCode"]},
+    {"id": "address", "op": "create2", "args": ["factory", "actorId", "initHash"]}
+  ]
+}
