@@ -1,4 +1,4 @@
-   Compiling bench v0.1.0 (/Users/achupin/Code/pq-derivation-poc/crates/bench)
+   Compiling bench v0.1.0 (./crates/bench)
     Finished `bench` profile [optimized] target(s) in 3.11s
      Running benches/restore.rs (target/release/deps/restore-bb1de7cf97a6e571)
 Benchmarking step/bip39_seed
