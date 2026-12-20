@@ -133,6 +133,64 @@ impl<'a> Slip28Path<'a> {
     }
 }
 
+/// The SLIP-0028 path of a key pair on a UTXO-based coin, without its input labels:
+/// `m / "SLIP-0028" / coin / account / script type / scheme / change / address index`.
+#[derive(Clone, Copy, Debug)]
+pub struct Slip28UtxoPath<'a> {
+    pub coin: u32,
+    pub account: u32,
+    pub script_type: &'a str,
+    pub scheme: &'a str,
+    pub change: u32,
+    pub address_index: u32,
+}
+
+impl<'a> Slip28UtxoPath<'a> {
+    /// The node of the key pair, starting from the node `m / "SLIP-0028"`. Its children are
+    /// the nodes of the input labels; see [`input_value`].
+    pub fn key_pair_node(&self, root: &Node) -> Node {
+        let coin = IntLabel::new(self.coin);
+        let account = IntLabel::new(self.account);
+        let change = IntLabel::new(self.change);
+        let address_index = IntLabel::new(self.address_index);
+        let labels: [&[u8]; 6] = [
+            coin.as_bytes(),
+            account.as_bytes(),
+            self.script_type.as_bytes(),
+            self.scheme.as_bytes(),
+            change.as_bytes(),
+            address_index.as_bytes(),
+        ];
+
+        for label in labels {
+            assert!(label.len() <= MAX_LABEL_BYTES, "SLIP-0028 label longer than 110 bytes");
+        }
+
+        root.derive(&labels)
+    }
+}
+
+/// The SLIP-0027 input value with the input label `label` of the key pair at `key_pair`,
+/// written to `out`, whose length is the length of the value in the registry.
+///
+/// Up to 32 bytes it is `Key(N)[0:length]` with `N = key_pair / label`. A longer value is
+/// `Key(N / "0") || Key(N / "1") || ...`, truncated to its length: the block extension of the
+/// proposed SLIP-0027 change, needed by the 40-byte `K` of Bonsai.
+pub fn input_value(key_pair: &Node, label: &[u8], out: &mut [u8]) {
+    let node = key_pair.child(label);
+
+    if out.len() <= 32 {
+        out.copy_from_slice(&node.key()[..out.len()]);
+        return;
+    }
+
+    for (block, chunk) in out.chunks_mut(32).enumerate() {
+        let mut key = node.child(IntLabel::new(block as u32).as_bytes()).key();
+        chunk.copy_from_slice(&key[..chunk.len()]);
+        key.zeroize();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

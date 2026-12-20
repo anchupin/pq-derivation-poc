@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/slip21", "crates/lean-sphincs", "crates/pq-crypto", "crates/eth-account-types", "crates/bench"]
+members = ["crates/slip21", "crates/lean-sphincs", "crates/pq-crypto", "crates/eth-account-types", "crates/zcash-bonsai", "crates/bench"]
 
 [workspace.package]
 edition = "2024"

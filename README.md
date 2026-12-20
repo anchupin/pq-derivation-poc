@@ -45,11 +45,12 @@ code checks) is the same in both. It is left out of the measurements.
 
 | Crate | What it is |
 | --- | --- |
-| `crates/slip21` | SLIP-0021 derivation and the SLIP-0028 path, `no_std`. Tested against the SLIP-0021 vectors. |
+| `crates/slip21` | SLIP-0021 derivation and the SLIP-0028 paths (account-based and UTXO form), plus input values longer than 32 bytes, `no_std`. Tested against the SLIP-0021 vectors. |
 | `crates/lean-sphincs` | leanSPHINCS key generation, a port of `keygen` in [`evm/sphincs.py`](https://github.com/ethereum/lean-sphincs/blob/79f5ff35279a9925965e460dd00649b293465926/evm/sphincs.py) at the revision the registry pins. `no_std`, keygen only. |
 | `crates/pq-crypto` | Post-quantum keys and signatures (ML-DSA-44/65/87, SLH-DSA, Falcon), copied from chain-kit, plus the leanSPHINCS keygen. Meant as a shared library to build on. |
 | `crates/eth-account-types` | The four address formulas, the BIP-32 owner, and `restore()` under both layouts. `registry/` holds the registry's manifests, vectors and creation code. |
-| `crates/bench` | The criterion benchmark and the tools that print the tables below. |
+| `crates/zcash-bonsai` | Bonsai (ZPQ-B2SB-160) keys of Zcash transparent post-quantum outputs under SLIP-0028, and their ZIP 273 receivers. See [Zcash: Bonsai under SLIP-0028](#zcash-bonsai-under-slip-0028). |
+| `crates/bench` | The criterion benchmarks (`restore`, `zcash`) and the tools that print the tables below. |
 
 `cargo test` reproduces every published vector of the registry (commit `d863362`) from the
 test phrase (23 × `abandon` + `art`, empty passphrase), using layout B as published:
@@ -70,6 +71,7 @@ leanSPHINCS keys, and its key for an all-zero seed matches the Python reference.
 cargo test                                         # SLIP-0021 vectors, registry vectors, pq-crypto vectors
 cargo bench -p bench --bench restore               # criterion, about 10 minutes on an M5
 LEAN_AUTOMATED=1 cargo bench -p bench --bench restore   # also leanSPHINCS AUTOMATED: 4 more minutes
+cargo bench -p bench --bench zcash                 # Zcash Bonsai under SLIP-0028, about 5 minutes
 cargo run --release -p bench --bin report -- target/criterion bench-results/<device>
                                                    # raw data + results.md, summary.json for a device
 cargo run --release -p bench --bin report -- bench-results/<device>   # tables again from the committed data
@@ -207,6 +209,89 @@ leanSPHINCS types. With a label per type (B), it costs one key per type: 2.0× A
 four types (373 ms against 185 ms for one account index, 1.88 s against 0.94 s for five) and 5.0×
 A with five leanSPHINCS types (935 ms against 187 ms; on the M5, 10.1× with ten). A was never
 slower than B: they are equal when only one type uses the scheme.
+
+## Zcash: Bonsai under SLIP-0028
+
+[Bonsai](https://zips.z.cash/zip-0274) (ZPQ-B2SB-160, ZIP 274) is the hash-based signature
+proposed for Zcash transparent outputs ([ZIP 273](https://zips.z.cash/zip-0273)). Its key
+generation takes a 40-byte secret `K`, a 20-byte public seed `S` and a mode: regular (512 leaves of
+the top tree, signing budget 2^21) or high-volume (all 65,536 leaves, 2^28). `crates/zcash-bonsai`
+derives `K` and `S` under the UTXO form of SLIP-0028, with the scheme labels of the proposed
+SLIP-0027 registry entry (`slip27-bonsai` branch of the slips repository):
+
+```text
+K   m / "SLIP-0028" / "133" / account / script type / scheme / change / index / "K" / "0"   bytes 0..32
+    m / "SLIP-0028" / "133" / account / script type / scheme / change / index / "K" / "1"   bytes 32..40
+S   m / "SLIP-0028" / "133" / account / script type / scheme / change / index / "S"
+```
+
+| Mode | Script type (provisional) | Scheme label (proposed) |
+| --- | --- | --- |
+| regular | `zip273-bonsai` | `ZPQ-B2SB-160-regular` |
+| high-volume | `zip273-bonsai-hv` | `ZPQ-B2SB-160-high-volume` |
+
+`K` is the first input value longer than the 32 bytes of a SLIP-0021 key, so it takes the block
+labels `"0"`, `"1"` that SLIP-0027 had only envisaged. The two modes are two scheme labels, since
+the same `K` and `S` give different public keys in the two modes. The key itself comes from the
+reference implementation, [`zpq-blake2-160`](https://github.com/valargroup/bonsai) `=0.4.0`
+(the revision whose parameter hash ZIP 333 pins), built without `std` so that a high-volume key
+is built on one thread. The receiver is ZIP 273's: scheme byte 1, then
+`BLAKE2b-256("ZcashIP273Script", 0x28 || pk || 0xba)`.
+
+`cargo test -p zcash-bonsai` checks: the ZIP 273 worked example of a commitment; public keys of
+the reference KAT (`vectors/kat.json`) in both modes; that `K` and `S` are the SLIP-0021 keys at
+the full path, derived label by label from the master secret; the two Bonsai vectors of the
+proposed `slip-0027/vectors.json`, whose public key hashes come from a separate Python keygen in
+`testvectors.py`; and the discovery gap (40 keys for an empty account, 44 with one used address
+at external index 3).
+
+**Not ZIP 333.** Zcash's own draft for these keys, [ZIP 333](https://zips.z.cash/zip-0333),
+derives `K || S` with ZIP 32 registered key derivation
+(`m_pq / 333' / coin_type' / account' / scope' / (index', [scheme, mode])`), not with SLIP-0028.
+The same phrase therefore gives different Bonsai keys here and in a ZIP 333 wallet.
+
+### Results: Apple M5, `cargo bench -p bench --bench zcash`
+
+One performance core, same release profile as above. Log in
+[`bench-results/apple-m5/zcash-console.log`](bench-results/apple-m5/zcash-console.log).
+
+| Step | Time | Per restore |
+| --- | ---: | --- |
+| SLIP-0028 `K` and `S` from `m/"SLIP-0028"` (10 HMAC-SHA512) | 5.72 µs | once per address |
+| ZIP 273 receiver (BLAKE2b-256) | 71 ns | once per address |
+| Bonsai keygen, regular | 15.15 ms | once per address |
+| Bonsai keygen, high-volume (one thread) | 1.976 s | once per address |
+| Restore of an empty regular account (2 × 20 addresses) | 607.6 ms | |
+| Restore of a regular account, one used address (41 addresses) | 632.0 ms | |
+
+Key generation is the whole cost again: the SLIP-0028 derivation is 0.04 % of a regular key.
+Because of the gap limit, the smallest restore of one script type in one account builds 40 keys,
+and the restore stops at the first account with no used address, so a restored regular wallet
+pays at least 0.6 s on the M5. The same restore with high-volume keys would build 40 keys of
+about 2 s each, about 79 s on one core (not measured as a whole). Not run on the phone yet.
+
+## SLIP-0028 check of this repo
+
+Every post-quantum key in this repo is generated from a SLIP-0021 key at a SLIP-0028 path:
+`Slip28Path::key_from_root` (Ethereum, account-based form) and `Slip28UtxoPath` with
+`input_value` (Zcash, UTXO form), both from the node `m / "SLIP-0028"` of the BIP-39 seed. Integer
+labels are encoded in decimal ASCII, and every label is checked against the 110-byte limit. What
+does not follow the current drafts:
+
+- **Layout A uses `"default"` for a coin with four address kinds.** SLIP-0028 says a wallet
+  SHOULD use `"default"` only when the addresses of a coin are all of one kind. Layout B, a label
+  per account type, is what the draft asks for; A is here as the measured alternative.
+- **`erc-8499/lean-sphincs-v1` is not a SLIP-0027 scheme label.** leanSPHINCS has no row in the
+  registry, and its input label `"seed"` is ours. It needs a registry row, as Bonsai now has one in
+  the proposed change.
+- **The secp256k1 owner of `lean-v1-hybrid`** is BIP-32 `m/44'/60'/account'/0/0`. SLIP-0028
+  allows this for an existing address or public derivation, with the same account index, which it
+  has.
+- **The benchmarks' scaffolding** derives timing seeds under the scheme label `"bench"`, and the
+  SLH-DSA reference keygen takes one 48-byte blob, not the three input values `SK.seed`, `SK.prf`
+  and `PK.seed` of SLIP-0027. Neither is a wallet key.
+- **Account discovery** is implemented for Zcash (gap of 20 per change). The Ethereum restore
+  derives fixed account indices for the measurement and does not stop at the first unused account.
 
 ## Caveats
 
